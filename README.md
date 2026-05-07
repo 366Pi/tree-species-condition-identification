@@ -1,166 +1,128 @@
-# Tree Species and Condition Identification Scenario
+# Tree Species and Condition Identification Challenge
 
-## Overview
+## Background
 
-Build a self-contained tree species and visible condition identification prototype using open, synthetic, or contributor-created tree imagery.
+[FloCard](https://flocard.app) is a sustainability-focused digital platform that combines digital identity, community engagement, climate action, and nature-based project tools. The platform supports businesses, communities, and sustainability initiatives through features such as digital business cards, sustainability profiles, carbon offsetting, project development, and tools aligned with climate and SDG goals.
 
-This scenario should classify tree images or tree crops into public-safe labels such as broad species group, visible condition, leaf state, season, and image quality. It should not depend on a separate detection project, internal Canopy system, private imagery, or proprietary taxonomy.
+FloCard also has a Tree Planters App used by communities, planters, and farms working on afforestation projects.
 
-## What Problem It Solves
+The app helps users digitally tag and trace trees using:
 
-Canopy-style analytics require interpretable tree-level labels before insights can be reviewed or aggregated. This scenario explores a practical public-safe workflow for classifying tree images into useful labels while preserving uncertainty and reviewability.
+- geo-tagged single tree images
+- Google Map based boundary tagging for clusters of trees or forest areas
+- mobile app or mobile browser based field capture
+- offline capture support for areas with low or no internet connectivity
 
-The goal is not to create a certified arborist diagnosis system or exhaustive global species classifier. The goal is to create a limited-scope reference implementation for tree image classification, label taxonomy, confidence reporting, and human review.
+Tree tagging usually happens in remote or low-connectivity areas. Users capture the tree image and location first. Later, when internet connectivity is available, the captured assets are synced and edited with details such as species, age, date of plantation, and related information. After review and approval, the tree record becomes a blockchain-based tree asset.
 
-## Scope
+## Current Tree Tagging Flow
 
-The implementation should include:
+The tree asset creation process broadly follows three steps:
 
-- local upload or folder-based ingestion of tree images or tree crops
-- a public-safe label taxonomy
-- classification for labels such as:
-  - broad species group, where available
-  - healthy / stressed / damaged / uncertain
-  - leafy / leafless / partial foliage
-  - season or visible environment
-  - image quality flags
-- confidence or uncertainty reporting
-- lightweight review UI, static gallery, or notebook for correcting labels
-- reviewed label export
-- evaluation script using labeled examples where available
-- documentation for setup, usage, assumptions, and limitations
+1. A user captures a tree image and geo-tag in the mobile app or mobile browser, often in offline mode.
+2. The asset is synced later and edited with details such as species, age, plantation date, and other metadata.
+3. The asset goes through an approval step before becoming a blockchain-based asset.
 
-## Non-Goals
+This process works, but it depends heavily on the quality of the image and the accuracy of manually entered tree details.
 
-This work packet is not intended to cover:
+## Problem Statement
 
-- private field imagery or customer datasets
-- proprietary Canopy species taxonomy
-- exhaustive global tree-species identification
-- certified plant disease diagnosis
-- tree detection or segmentation as a required dependency
-- tree re-identification across visits
-- carbon estimation or ESG reporting
-- internal Canopy architecture or roadmap implementation
+During tree tagging, users may not always know the correct species, approximate age, or visible health condition of the tree.
 
-## Expected Deliverables
+Incorrect or missing species, age, and health details can reduce asset quality. These fields are also important because they influence carbon or GHG offset estimates. A wrong species or condition can lead to incorrect assumptions about how much carbon a tree may offset in a year.
 
-A complete contribution should include:
+FloCard is exploring an AI-assisted workflow where tree images captured during the tagging process can help suggest species, visible condition, leaf state, and other reviewable indicators.
 
-- working local classification or multimodal inference prototype
-- public-safe label taxonomy in JSON, YAML, or Markdown
-- sample open/synthetic/contributor-created images or download instructions
-- prediction output schema
-- generated sample predictions
-- lightweight review UI, gallery, or notebook
-- reviewed label export format
-- evaluation script and sample evaluation output where labels exist
-- setup and running documentation
-- notes on assumptions, uncertainty handling, failure cases, and limitations
+## Challenge Objective
 
-## Success Criteria
+Build a solution that can analyze a tree image and suggest likely tree species or species group, visible condition, and related metadata.
 
-A submission will be considered successful if:
+The solution should support human review rather than treating predictions as final truth.
 
-- it runs locally without private internal APIs
-- it uses open, synthetic, or contributor-created imagery only
-- it produces structured labels with confidence or uncertainty values
-- it handles uncertainty instead of forcing labels in unclear cases
-- outputs can be reviewed and corrected by a human
-- reviewed or corrected labels can be exported
-- evaluation metrics are reported when labeled data is available
-- the taxonomy can be extended without major code changes
+## Expected Outcome
+
+A useful solution should be able to:
+
+- accept tree images or tree crops as input
+- suggest a likely species, species group, or supported taxonomy label
+- suggest visible health or condition indicators
+- identify uncertainty where the model is not confident
+- provide reviewable output for users or approvers
+- generate metadata for each prediction
+- document the approach, assumptions, limitations, and failure cases
+
+## Suggested Labels
+
+The solution may include labels such as:
+
+- species or species group
+- healthy, stressed, damaged, or uncertain
+- young, mature, old, or uncertain
+- leafy, leafless, partial foliage, or uncertain
+- good image, blurry image, occluded image, low-light image, or uncertain
+
+Contributors may propose a better label structure if they explain the reasoning.
+
+## Suggested Approach
+
+Contributors are free to propose their own approach.
+
+Possible approaches may include:
+
+- image classification models
+- multimodal vision-language models
+- embedding similarity against known species examples
+- fine-tuned open-source vision models
+- hybrid model plus rule-based review workflows
+
+The solution should explain why the selected approach is suitable, what data it needs, and where human review is still required.
 
 ## Suggested Stack
 
-Preferred stack:
+Preferred languages:
 
 - Python
-- PyTorch / Hugging Face / timm
-- OpenCLIP, DINOv2, ConvNeXt, ViT, YOLO classification, or similar open tooling
-- Streamlit, Gradio, static HTML, or notebook-based review where useful
-- JSON, JSONL, or CSV for prediction and review outputs
+- C#
 
-## Output Contract
+Possible libraries and tools:
 
-The implementation should export prediction results in a documented format. A useful minimal shape is:
+- OpenCV
+- Pillow
+- PyTorch
+- TensorFlow
+- Hugging Face
+- OpenCLIP
+- DINOv2
+- ONNX Runtime
+- ML.NET where applicable
 
-```json
-{
-  "image_id": "string",
-  "source_file": "string",
-  "method": "tree_species_condition_identification",
-  "predictions": {
-    "species_group": {
-      "label": "string",
-      "confidence": 0.0,
-      "uncertainty_notes": "string"
-    },
-    "visible_condition": {
-      "label": "healthy | stressed | damaged | uncertain",
-      "confidence": 0.0,
-      "uncertainty_notes": "string"
-    },
-    "leaf_state": {
-      "label": "leafy | leafless | partial_foliage | uncertain",
-      "confidence": 0.0
-    },
-    "image_quality": {
-      "label": "good | blurry | occluded | low_light | uncertain",
-      "confidence": 0.0
-    }
-  },
-  "review": {
-    "status": "pending | accepted | rejected | edited",
-    "reviewer_notes": "string"
-  },
-  "run_metadata": {
-    "model_name": "string",
-    "model_version": "string",
-    "runtime": "local | hosted",
-    "latency_ms": 0
-  }
-}
-```
+Contributors may use other tools if they explain the reasoning.
 
-## Design Notes
+## Data Access
 
-This packet should remain independent. It may optionally accept tree crops exported by another tool, but it must also be useful with ordinary image-folder input.
+Images are not included publicly in this repository unless they are open, synthetic, or approved for public use.
 
-The intended flow is:
+Contributors may use:
 
-```text
-Tree image or crop
--> local ingestion
--> classification or multimodal inference
--> structured labels with uncertainty
--> human review
--> reviewed label export
-```
+- open-license tree images
+- contributor-created tree images
+- approved sample image packs provided by the maintainers
+- public tree species references where licensing allows
 
-## Safety and Data Notes
+Contributors who need access to image samples can contact the maintainers by email. Contact [abhijeet@366pitech.com]
 
-Do not include private field imagery, private location data, customer imagery, restricted-license datasets, or internal Canopy data.
-
-Avoid claims of botanical, clinical, regulatory, or scientific certainty. Outputs are candidate labels for review, not authoritative diagnosis.
+Do not commit private geo-tagged images, precise location data, private farm or project data, credentials, or restricted-license imagery to the repository.
 
 ## Submission Guidelines
 
-- Fork the repository and create a feature branch for your contribution.
-- Submit your work through a pull request against the main repository. Do not submit code, imagery, annotations, or datasets through email, chat, or shared drives.
-- Open an issue first if your proposed approach changes the scope materially, introduces a major dependency, requires a hosted service by default, or needs a different runtime than the one described in this README.
-- Include a short solution approach in the pull request that explains the model choice, taxonomy design, inference workflow, review workflow, design tradeoffs, and known limitations.
-- Include architecture documentation that shows the main components, data flow, configuration files, local storage, label taxonomy, and output artifacts. A simple diagram is preferred where useful.
-- Include setup and running instructions that allow a reviewer to run the project from a clean checkout.
-- Include deployment notes, even if the project only runs locally. State the expected runtime, environment variables, model setup, storage paths, and optional services.
-- Include scaling notes that explain what would need to change for larger image sets, batch inference, GPU execution, model serving, cloud storage, queues, or managed compute.
-- Include integration notes describing how prediction outputs could later feed dashboards, review workbenches, or other tree analytics workflows without depending on hidden internal APIs.
-- Include code documentation for public functions, configuration options, CLI commands, model inputs, label taxonomy, data formats, review states, and export formats.
-- Include sample inputs and outputs using open, synthetic, or contributor-created imagery only.
-- Include tests or validation checks for core behavior, such as taxonomy validation, image loading, prediction export, review state handling, and error handling.
-- Include a short quality report or evidence section showing sample runs, known failure cases, and how reviewers should inspect outputs.
-- Keep secrets, credentials, API keys, generated caches, local model files, large generated outputs, and local environment files out of the repository.
-- Add or update `.gitignore` where needed to prevent accidental submission of local data, model artifacts, generated files, or credentials.
-- Use clear commit messages and keep unrelated refactors out of the pull request.
-- The pull request should be reviewable as a standalone contribution: reviewers should not need access to internal roadmaps, private datasets, or proprietary platform details to understand or run it.
+- Fork the repository.
+- Create a feature branch.
+- Submit your solution through a pull request.
+- Keep the implementation focused on this challenge.
+- Do not commit private images, precise location data, credentials, or large generated datasets.
+- Include setup and running instructions.
+- Include sample output using safe, open, synthetic, or approved images.
+- Explain your assumptions and known limitations.
+- Mention any additional data you needed or data gaps you found.
+- Document how the solution can be customized and scaled.
 
