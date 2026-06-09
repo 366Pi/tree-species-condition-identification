@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tree Species Identifier · FloCard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400;500;600&display=swap');
+
+:root {
+  --forest:  #0f2318;
+  --canopy:  #1a3a28;
+  --leaf:    #2e7d52;
+  --moss:    #52a876;
+  --mist:    #a8d4b8;
+  --white:   #f4fbf6;
+  --dim:     rgba(255,255,255,0.5);
+  --border:  rgba(255,255,255,0.08);
+  --card:    rgba(255,255,255,0.04);
+  --warn:    #e8a030;
+  --danger:  #e05a4a;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--forest);
+  color: var(--white);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 48px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(15,35,24,0.95);
+  backdrop-filter: blur(8px);
+}
+.logo-wrap { display: flex; align-items: center; gap: 12px; }
+.logo-icon { font-size: 26px; }
+.logo-text h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.15rem; font-weight: 700;
+}
+.logo-text p {
+  font-size: 0.7rem; color: var(--moss);
+  text-transform: uppercase; letter-spacing: 0.1em; margin-top: 1px;
+}
+.header-status { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--dim); }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--moss); animation: pulse 2s infinite; }
+.status-dot.offline { background: var(--danger); animation: none; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+.hero {
+  text-align: center;
+  padding: 56px 48px 36px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.hero h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.5rem; font-weight: 700; line-height: 1.15; margin-bottom: 14px;
+  background: linear-gradient(135deg, var(--white) 40%, var(--moss));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hero p { font-size: 0.92rem; color: var(--dim); line-height: 1.7; font-weight: 300; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  max-width: 1080px;
+  margin: 0 auto 60px;
+  padding: 0 32px;
+  width: 100%;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 28px;
+}
+.card-title {
+  font-size: 0.72rem; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--moss);
+  margin-bottom: 20px; font-weight: 600;
+}
+
+.drop-zone {
+  border: 2px dashed rgba(82,168,118,0.35);
+  border-radius: 14px; padding: 40px 24px;
+  text-align: center; cursor: pointer;
+  transition: all 0.25s; position: relative;
+  background: rgba(46,125,82,0.04);
+}
+.drop-zone:hover, .drop-zone.over {
+  border-color: var(--moss);
+  background: rgba(46,125,82,0.09);
+}
+.drop-zone input {
+  position: absolute; inset: 0; opacity: 0;
+  cursor: pointer; width: 100%; height: 100%;
+}
+.dz-icon { font-size: 44px; margin-bottom: 14px; display: block; }
+.dz-text  { font-size: 0.88rem; color: var(--dim); line-height: 1.7; }
+.dz-text strong { color: var(--white); }
+
+.preview-wrap {
+  display: none; margin-top: 18px;
+  border-radius: 12px; overflow: hidden; position: relative;
+}
+.preview-wrap img { width: 100%; height: 220px; object-fit: cover; display: block; }
+.preview-chip {
+  position: absolute; bottom: 10px; left: 10px;
+  background: rgba(0,0,0,0.65); color: #fff; font-size: 0.7rem;
+  padding: 4px 10px; border-radius: 20px; backdrop-filter: blur(6px);
+  max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.preview-remove {
+  position: absolute; top: 10px; right: 10px;
+  background: rgba(0,0,0,0.65); color: #fff; font-size: 0.75rem;
+  width: 28px; height: 28px; border-radius: 50%; border: none;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.preview-remove:hover { background: var(--danger); }
+
+.btn-analyse {
+  display: none; margin-top: 18px; width: 100%; padding: 15px;
+  background: var(--leaf); color: var(--white); border: none;
+  border-radius: 12px; font-size: 0.95rem; font-weight: 600;
+  cursor: pointer; letter-spacing: 0.02em; transition: background 0.2s, transform 0.1s;
+}
+.btn-analyse:hover:not(:disabled)  { background: #37996a; }
+.btn-analyse:active:not(:disabled) { transform: scale(0.985); }
+.btn-analyse:disabled { background: rgba(255,255,255,0.08); color: var(--dim); cursor: not-allowed; }
+
+.pill-header {
+  font-size: 0.7rem; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--moss);
+  margin-top: 22px; margin-bottom: 8px; font-weight: 600;
+}
+.species-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill {
+  background: rgba(46,125,82,0.12);
+  border: 1px solid rgba(82,168,118,0.2);
+  border-radius: 20px; padding: 4px 12px;
+  font-size: 0.72rem; color: var(--mist); text-transform: capitalize;
+}
+
+/* Results */
+.results-card { display: flex; flex-direction: column; }
+
+.empty-state {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 14px; padding: 60px 0; text-align: center;
+}
+.empty-icon { font-size: 52px; opacity: 0.3; }
+.empty-text { font-size: 0.85rem; color: var(--dim); line-height: 1.6; font-weight: 300; }
+
+.loading-state {
+  display: none; flex: 1; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 18px; padding: 60px 0;
+}
+.spinner {
+  width: 44px; height: 44px;
+  border: 3px solid rgba(82,168,118,0.2);
+  border-top-color: var(--moss);
+  border-radius: 50%; animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-label { font-size: 0.85rem; color: var(--dim); font-weight: 300; }
+
+.result-content { display: none; }
+
+.status-row {
+  display: flex; align-items: center;
+  justify-content: space-between; margin-bottom: 22px;
+}
+.status-row h3 { font-family: 'Playfair Display', serif; font-size: 1.1rem; }
+.badge {
+  font-size: 0.68rem; font-weight: 700;
+  padding: 5px 12px; border-radius: 20px;
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+.badge.ok   { background: rgba(46,125,82,0.25); color: var(--moss); }
+.badge.warn { background: rgba(232,160,48,0.2);  color: var(--warn); }
+
+/* Primary species box */
+.species-box {
+  background: linear-gradient(135deg, rgba(46,125,82,0.18), rgba(46,125,82,0.06));
+  border: 1px solid rgba(82,168,118,0.25);
+  border-radius: 16px; padding: 26px; margin-bottom: 14px;
+}
+.sp-label {
+  font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--moss); margin-bottom: 6px;
+}
+/* Common name — big and prominent */
+.sp-common {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.4rem; font-weight: 700;
+  line-height: 1; text-transform: capitalize;
+  margin-bottom: 6px; color: var(--white);
+}
+/* Scientific name — small, dimmed, below */
+.sp-scientific {
+  font-size: 0.82rem; color: var(--dim);
+  font-style: italic; margin-bottom: 20px;
+}
+.conf-row { display: flex; align-items: center; gap: 12px; }
+.conf-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.conf-fill {
+  height: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, var(--leaf), var(--moss));
+  transition: width 1s cubic-bezier(0.4,0,0.2,1);
+}
+.conf-pct { font-size: 0.82rem; font-weight: 600; color: var(--moss); min-width: 42px; text-align: right; }
+
+.uncertainty-box {
+  display: none;
+  background: rgba(232,160,48,0.1);
+  border: 1px solid rgba(232,160,48,0.25);
+  border-radius: 10px; padding: 12px 16px;
+  font-size: 0.82rem; color: var(--warn);
+  margin-bottom: 14px; line-height: 1.5;
+}
+
+/* Top-K */
+.topk-header {
+  font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--moss);
+  margin-bottom: 10px; font-weight: 600;
+}
+.topk-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; border-radius: 10px;
+  background: var(--card); margin-bottom: 7px;
+  border: 1px solid var(--border); transition: background 0.15s;
+}
+.topk-item:first-child { border-color: rgba(82,168,118,0.3); background: rgba(46,125,82,0.08); }
+.topk-rank { font-size: 0.7rem; color: var(--dim); min-width: 20px; font-weight: 600; }
+.topk-names { flex: 1; }
+.topk-common { font-size: 0.92rem; font-weight: 600; text-transform: capitalize; }
+.topk-sci    { font-size: 0.72rem; color: var(--dim); font-style: italic; margin-top: 1px; }
+.topk-bar-wrap { width: 56px; }
+.topk-bar { height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+.topk-bar-fill { height: 100%; background: var(--leaf); transition: width 1s ease; }
+.topk-pct { font-size: 0.82rem; font-weight: 600; color: var(--moss); min-width: 40px; text-align: right; }
+
+.error-box {
+  display: none;
+  background: rgba(224,90,74,0.1);
+  border: 1px solid rgba(224,90,74,0.25);
+  border-radius: 10px; padding: 14px 18px;
+  font-size: 0.85rem; color: var(--danger);
+  margin-top: 14px; line-height: 1.5;
+}
+
+footer {
+  text-align: center; padding: 24px;
+  font-size: 0.72rem; color: rgba(255,255,255,0.18);
+  border-top: 1px solid var(--border); margin-top: auto;
+}
+
+@media (max-width: 780px) {
+  .workspace { grid-template-columns: 1fr; padding: 0 20px; }
+  header { padding: 18px 24px; }
+  .hero { padding: 36px 24px 24px; }
+  .hero h2 { font-size: 1.9rem; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <div class="logo-icon">🌳</div>
+    <div class="logo-text">
+      <h1>Tree Species Identifier</h1>
+      <p>FloCard · AI Tree Tagging</p>
+    </div>
+  </div>
+  <div class="header-status">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-text">Connecting…</span>
+  </div>
+</header>
+
+<div class="hero">
+  <h2>Identify any tree from a photograph</h2>
+  <p>Upload a ground-level photo. The model will identify the species to support your review before creating a blockchain tree asset.</p>
+</div>
+
+<div class="workspace">
+
+  <!-- LEFT: Upload -->
+  <div class="card">
+    <div class="card-title">📷 Upload Image</div>
+
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" accept="image/*"/>
+      <span class="dz-icon">🌿</span>
+      <div class="dz-text">
+        <strong>Click to select</strong> or drag & drop<br/>
+        JPG · PNG · WEBP · Max 10MB
+      </div>
+    </div>
+
+    <div class="preview-wrap" id="preview-wrap">
+      <img id="preview-img" src="" alt="Preview"/>
+      <span class="preview-chip" id="file-name"></span>
+      <button class="preview-remove" id="remove-btn" title="Remove">✕</button>
+    </div>
+
+    <button class="btn-analyse" id="analyse-btn" onclick="analyse()">
+      Identify Species →
+    </button>
+
+    <div class="error-box" id="upload-error"></div>
+
+    <div class="pill-header">20 Indian tree species supported</div>
+    <div class="species-pills" id="species-pills"></div>
+  </div>
+
+  <!-- RIGHT: Results -->
+  <div class="card results-card">
+    <div class="card-title">🔍 Prediction Result</div>
+
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">🍃</div>
+      <div class="empty-text">Upload a tree photograph<br/>to see the prediction here</div>
+    </div>
+
+    <div class="loading-state" id="loading-state">
+      <div class="spinner"></div>
+      <div class="loading-label">Analysing image…</div>
+    </div>
+
+    <div class="result-content" id="result-content">
+
+      <div class="status-row">
+        <h3>Result</h3>
+        <span class="badge" id="result-badge">—</span>
+      </div>
+
+      <div class="uncertainty-box" id="uncertainty-box">
+        ⚠️ Low confidence — the model is uncertain. Please review this prediction manually before approving the tree asset.
+      </div>
+
+      <!-- Primary prediction -->
+      <div class="species-box">
+        <div class="sp-label">Predicted Species</div>
+        <div class="sp-common"     id="sp-common">—</div>
+        <div class="sp-scientific" id="sp-scientific">—</div>
+        <div class="conf-row">
+          <div class="conf-bar"><div class="conf-fill" id="conf-fill" style="width:0%"></div></div>
+          <div class="conf-pct" id="conf-pct">—</div>
+        </div>
+      </div>
+
+      <!-- Top-K alternatives -->
+      <div class="topk-header">Other Possibilities</div>
+      <div id="topk-list"></div>
+
+    </div>
+  </div>
+
+</div>
+
+<footer>FloCard Tree Planter · Species Detection · Predictions are suggestions for human review only</footer>
+
+<script>
+const SPECIES = [
+  "neem","banyan","peepal","mango","jamun","jackfruit","tamarind",
+  "amla","teak","sal","shisham","gulmohar","ashoka","eucalyptus",
+  "arjuna","flame of forest","pongamia","gamhar","semal","indian rosewood"
+];
+
+// Render pills
+const pillsEl = document.getElementById('species-pills');
+SPECIES.forEach(s => {
+  const d = document.createElement('div');
+  d.className = 'pill';
+  d.textContent = s;
+  pillsEl.appendChild(d);
+});
+
+// Health check
+async function checkHealth() {
+  try {
+    const r = await fetch('/health');
+    const d = await r.json();
+    const dot  = document.getElementById('status-dot');
+    const text = document.getElementById('status-text');
+    if (d.model_loaded) {
+      dot.className = 'status-dot';
+      text.textContent = 'Model ready';
+    } else {
+      dot.className = 'status-dot offline';
+      text.textContent = 'Model not loaded';
+    }
+  } catch {
+    document.getElementById('status-dot').className = 'status-dot offline';
+    document.getElementById('status-text').textContent = 'Server offline';
+  }
+}
+checkHealth();
+
+// File handling
+const dropZone  = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+let   selected  = null;
+
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('over');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+document.getElementById('remove-btn').addEventListener('click', resetUpload);
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) { showUploadError('Please upload an image file.'); return; }
+  if (file.size > 10 * 1024 * 1024)   { showUploadError('File too large. Max 10MB.');    return; }
+  selected = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('preview-wrap').style.display = 'block';
+    document.getElementById('analyse-btn').style.display  = 'block';
+    hideUploadError();
+    showEmpty();
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetUpload() {
+  selected = null;
+  fileInput.value = '';
+  document.getElementById('preview-wrap').style.display = 'none';
+  document.getElementById('analyse-btn').style.display  = 'none';
+  showEmpty();
+}
+
+// Analyse
+async function analyse() {
+  if (!selected) return;
+  const btn = document.getElementById('analyse-btn');
+  btn.disabled = true;
+  btn.textContent = 'Analysing…';
+  showLoading();
+  hideUploadError();
+
+  const form = new FormData();
+  form.append('file', selected);
+
+  try {
+    const res = await fetch('/predict', { method: 'POST', body: form });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Server error ${res.status}`);
+    }
+    showResult(await res.json());
+  } catch (err) {
+    showEmpty();
+    showUploadError('Prediction failed: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Identify Species →';
+  }
+}
+
+// Render result
+function showResult(d) {
+  const sp = d.species;
+
+  // Badge
+  const badge = document.getElementById('result-badge');
+  if (sp.uncertain) {
+    badge.textContent = '⚠ Low Confidence'; badge.className = 'badge warn';
+    document.getElementById('uncertainty-box').style.display = 'block';
+  } else {
+    badge.textContent = '✓ Identified'; badge.className = 'badge ok';
+    document.getElementById('uncertainty-box').style.display = 'none';
+  }
+
+  // ── Common name BIG, scientific small below ──────────────────────────────
+  const commonName = sp.common.replace(/_/g, ' ');
+  document.getElementById('sp-common').textContent     = commonName;
+  document.getElementById('sp-scientific').textContent = sp.scientific;
+  document.getElementById('conf-pct').textContent      = sp.confidence + '%';
+  setTimeout(() => {
+    document.getElementById('conf-fill').style.width = sp.confidence + '%';
+  }, 80);
+
+  // Top-K — show common name prominently
+  const list = document.getElementById('topk-list');
+  list.innerHTML = '';
+  sp.top_k.forEach((item, i) => {
+    const common = item.common.replace(/_/g, ' ');
+    const div = document.createElement('div');
+    div.className = 'topk-item';
+    div.innerHTML = `
+      <div class="topk-rank">#${i+1}</div>
+      <div class="topk-names">
+        <div class="topk-common">${common}</div>
+        <div class="topk-sci">${item.scientific}</div>
+      </div>
+      <div class="topk-bar-wrap">
+        <div class="topk-bar">
+          <div class="topk-bar-fill" style="width:0%" data-w="${item.confidence}"></div>
+        </div>
+      </div>
+      <div class="topk-pct">${item.confidence}%</div>`;
+    list.appendChild(div);
+  });
+  setTimeout(() => {
+    list.querySelectorAll('.topk-bar-fill').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 100);
+
+  // Show result panel
+  document.getElementById('empty-state').style.display    = 'none';
+  document.getElementById('loading-state').style.display  = 'none';
+  document.getElementById('result-content').style.display = 'block';
+}
+
+function showEmpty() {
+  document.getElementById('empty-state').style.display    = 'flex';
+  document.getElementById('loading-state').style.display  = 'none';
+  document.getElementById('result-content').style.display = 'none';
+}
+function showLoading() {
+  document.getElementById('empty-state').style.display    = 'none';
+  document.getElementById('loading-state').style.display  = 'flex';
+  document.getElementById('result-content').style.display = 'none';
+}
+function showUploadError(msg) {
+  const el = document.getElementById('upload-error');
+  el.textContent = '⚠ ' + msg; el.style.display = 'block';
+}
+function hideUploadError() {
+  document.getElementById('upload-error').style.display = 'none';
+}
+</script>
+</body>
+</html>
