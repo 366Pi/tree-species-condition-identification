@@ -1,0 +1,21 @@
+model:
+  name: efficientnet_b0
+  num_classes: 19
+
+training:
+  batch_size: 32
+  epochs: 20
+  learning_rate: 0.0001
+  weight_decay: 0.00001
+
+data:
+  image_size: 224
+
+paths:
+  train_csv: data/splits/train.csv
+  val_csv: data/splits/val.csv
+  test_csv: data/splits/test.csv
+
+  mapping_file: data/splits/species_mapping.json
+
+  checkpoint_dir: outputs/checkpoints

@@ -1,0 +1,42 @@
+# ─── Core Deep Learning ────────────────────────────────────────────────────────
+torch>=2.1.0
+torchvision>=0.16.0
+timm>=0.9.12                  # pretrained models (EfficientNetV2, Swin, etc.)
+
+# ─── Data & Processing ─────────────────────────────────────────────────────────
+numpy>=1.24.0
+pandas>=2.0.0
+Pillow>=10.0.0
+opencv-python>=4.8.0
+scikit-learn>=1.3.0           # metrics, train/val split
+
+# ─── Augmentations ─────────────────────────────────────────────────────────────
+albumentations>=1.3.1
+
+# ─── Visualization ─────────────────────────────────────────────────────────────
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# ─── Experiment Tracking ───────────────────────────────────────────────────────
+tqdm>=4.65.0                  # progress bars
+tensorboard>=2.14.0           # training curves
+
+# ─── API & Downloading ─────────────────────────────────────────────────────────
+requests>=2.31.0
+
+# ─── Config Management ─────────────────────────────────────────────────────────
+PyYAML>=6.0.1                 # for config.yaml loading
+omegaconf>=2.3.0              # advanced config management
+
+# ─── Model Export & Inference ──────────────────────────────────────────────────
+onnx>=1.14.0                  # export to ONNX
+onnxruntime>=1.16.0           # ONNX inference
+
+# ─── API Serving (Phase 4) ─────────────────────────────────────────────────────
+fastapi>=0.104.0
+uvicorn>=0.24.0
+python-multipart>=0.0.6       # for image upload in FastAPI
+
+# ─── Notebook ──────────────────────────────────────────────────────────────────
+ipykernel>=6.25.0
+jupyter>=1.0.0

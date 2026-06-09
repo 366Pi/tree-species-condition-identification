@@ -1,0 +1,13 @@
+```gitignore id="y8p4tw"
+venv/
+__pycache__/
+*.pyc
+
+data/raw/
+
+outputs/checkpoints/
+*.pth
+
+.DS_Store
+Thumbs.db
+```
